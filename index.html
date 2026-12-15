@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- Page metadata and the shared stylesheet -->
+  <meta charset="utf-8">
+  <title>AquaSense – Log in</title>
+  <meta name="claude:search" content="Login page for AquaSense. The user account rajneesh11@gmail.com signs in to user-landing.html; admin login will be added separately.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:wght@400;500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- The login screen is one card with an illustration on the left and the form on the right -->
+  <main class="card">
+
+    <!-- Left side: product message and illustration -->
+    <section class="hero">
+      <h1>Welcome Back</h1>
+      <p>Manage your water with AquaSense</p>
+      <svg viewBox="0 0 380 280" role="img" aria-label="Person using a laptop beside a water monitoring dashboard">
+        <ellipse cx="190" cy="258" rx="150" ry="12" style="fill:var(--art1)"/>
+        <rect x="30" y="30" width="190" height="130" rx="4" style="fill:var(--art1)"/>
+        <rect x="30" y="30" width="190" height="14" style="fill:var(--art2)"/>
+        <path d="M44 130 L80 100 L110 118 L150 78 L205 110" fill="none" style="stroke:var(--art3)" stroke-width="3"/>
+        <rect x="44" y="56" width="60" height="5" style="fill:var(--art2)"/>
+        <rect x="44" y="68" width="48" height="5" style="fill:var(--art2)"/>
+        <rect x="235" y="50" width="120" height="90" rx="4" style="fill:var(--art2)"/>
+        <path d="M245 120 L275 95 L300 108 L335 72" fill="none" style="stroke:var(--art1)" stroke-width="3"/>
+        <g style="fill:var(--art1)">
+          <circle cx="58" cy="182" r="14"/><circle cx="96" cy="182" r="14"/><circle cx="134" cy="182" r="14"/>
+        </g>
+        <g style="fill:var(--art3)">
+          <rect x="52" y="180" width="12" height="4"/><rect x="90" y="180" width="12" height="4"/><rect x="128" y="180" width="12" height="4"/>
+        </g>
+        <path d="M250 245 L250 190 Q250 170 275 170 L330 170 Q350 170 350 195 L350 245 Z" style="fill:var(--art3)"/>
+        <circle cx="288" cy="140" r="14" fill="#f2c9a5"/>
+        <path d="M272 138 Q290 112 306 140 Z" fill="#2b2b3a"/>
+        <path d="M272 158 L308 158 L314 200 L268 200 Z" fill="#2b2b3a"/>
+        <rect x="236" y="196" width="52" height="30" rx="3" fill="#3b3b4d" transform="rotate(-8 262 210)"/>
+        <rect x="30" y="215" width="14" height="30" style="fill:var(--art3)"/>
+      </svg>
+    </section>
+
+    <!-- Right side: login form -->
+    <section class="panel">
+      <!-- Brand shown above the form -->
+      <div class="brand">
+        <svg width="12" height="16" viewBox="0 0 12 16" aria-hidden="true">
+          <path d="M6 0 C6 0 0 7 0 10.5 A6 6 0 0 0 12 10.5 C12 7 6 0 6 0Z" fill="var(--accent)"/>
+        </svg>
+        AquaSense
+      </div>
+
+      <!-- novalidate lets the JavaScript show our own friendly error messages -->
+      <form id="login-form" novalidate>
+        <h2>LOG IN</h2>
+        <p class="sub">Enter your valid credentials for logging in</p>
+
+        <!-- Email field and its error message -->
+        <label for="email">Enter your email address</label>
+        <input id="email" type="email" placeholder="name@example.com" autocomplete="username">
+        <p class="message" id="email-message" aria-live="polite"></p>
+
+        <!-- Password field: the real text is hidden behind * characters until Show is pressed -->
+        <label for="password">Enter your password</label>
+        <div class="password-wrap">
+          <input id="password" type="text" placeholder="Password" autocomplete="off" spellcheck="false" aria-describedby="password-help">
+          <button id="show-password" class="show-button" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
+        <p class="hint" id="password-help">Each character appears as * until you choose Show.</p>
+        <p class="message" id="password-message" aria-live="polite"></p>
+
+        <!-- Main action -->
+        <button id="login-button" class="primary-button" type="submit">LOGIN</button>
+
+        <!-- Remember the email on this device -->
+        <label class="remember">
+          <input id="remember" type="checkbox" checked> Remember this email
+        </label>
+
+        <!-- Password reset panel, hidden until "Forgot password?" is clicked -->
+        <button id="forgot-button" class="text-button" type="button" aria-expanded="false">Forgot password?</button>
+        <div id="reset-box" class="reset-box">
+          <p>Enter your email and we’ll send a reset link.</p>
+          <input id="reset-email" type="email" placeholder="name@example.com" aria-label="Email for password reset">
+          <button id="send-reset" class="primary-button compact" type="button">SEND RESET LINK</button>
+        </div>
+
+        <!-- Success and error messages appear here -->
+        <p id="status" class="status" role="status"></p>
+      </form>
+    </section>
+  </main>
+
+  <!-- All form behaviour lives in script.js -->
+  <script src="script.js"></script>
+</body>
+</html>
