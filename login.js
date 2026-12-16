@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  /* 1. Form elements used by the script */
+  /* Form elements used by the script */
   const form = document.getElementById("login-form");
   const emailInput = document.getElementById("email");
   const emailMessage = document.getElementById("email-message");
@@ -16,34 +16,18 @@
   const sendResetButton = document.getElementById("send-reset");
   const statusText = document.getElementById("status");
 
-  /* 2. Demo accounts and where each one should go after login */
-  const ACCOUNTS = [
-    {
-      email: "rajneesh11@gmail.com",
-      password: "rajneesh11",
-      role: "user",
-      sessionKey: "aquasense-user",
-      landingPage: "user-landing.html",
-      successMessage: "User login successful. Opening your landing page…"
-    },
-    {
-      email: "admin@gmail.com",
-      password: "admin11",
-      role: "admin",
-      sessionKey: "aquasense-admin",
-      landingPage: "admin-landing.html",
-      successMessage: "Admin login successful. Opening the admin page…"
-    }
-  ];
-
+  /* Login API endpoint and email pattern
+     Accounts are checked by api/login.php against MySQL. */
+  const LOGIN_ENDPOINT = "api/login.php";
+  const IS_HTTP_PAGE = window.location.protocol === "http:" || window.location.protocol === "https:";
   const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-  /* 3. Password state
+  /* Password state
      The typed value is stored here; the visible input only shows * characters. */
   let realPassword = "";
   let showPassword = false;
 
-  /* 4. Helpers for messages and validation */
+  /* Helpers for messages and validation */
   function setStatus(text, isError) {
     statusText.textContent = text;
     statusText.classList.toggle("error", Boolean(isError));
@@ -79,7 +63,23 @@
     form.classList.add("shake");
   }
 
-  /* 5. Password masking
+  /* Explain clearly if the API returns HTML/PHP source instead of JSON */
+  function readApiResponse(response) {
+    const contentType = response.headers.get("content-type") || "";
+
+    if (contentType.indexOf("application/json") === -1) {
+      return response.text().then(function () {
+        return {
+          ok: false,
+          message: "Open this page at http://localhost/Aquasense/login.html. The API returned HTTP " + response.status + " instead of JSON."
+        };
+      });
+    }
+
+    return response.json();
+  }
+
+  /* Password masking
      Render either asterisks or the real text, depending on the Show button. */
   function renderPassword(cursorPosition) {
     passwordInput.value = showPassword ? realPassword : "*".repeat(realPassword.length);
@@ -147,19 +147,19 @@
     replacePasswordText(pasted, start, end);
   });
 
-  /* 6. Show / Hide button */
+  /* Show / Hide button */
   showButton.addEventListener("click", function () {
     showPassword = !showPassword;
     renderPassword();
     passwordInput.focus();
   });
 
-  /* 7. Live validation after the first error */
+  /* Live validation after the first error */
   emailInput.addEventListener("input", function () {
     if (emailInput.classList.contains("invalid")) validateEmail();
   });
 
-  /* 8. Forgot-password panel */
+  /* Forgot-password panel */
   forgotButton.addEventListener("click", function () {
     const isOpen = !resetBox.classList.contains("open");
     resetBox.classList.toggle("open", isOpen);
@@ -180,7 +180,7 @@
     setStatus("Reset link sent to " + email + ".", false);
   });
 
-  /* 9. Remember the email on this device, if the browser allows it */
+  /* Remember the email on this device, if the browser allows it */
   try {
     const savedEmail = localStorage.getItem("aquasense-email");
     if (savedEmail) emailInput.value = savedEmail;
@@ -188,10 +188,8 @@
     /* Storage can be disabled; the form still works without it. */
   }
 
-  /* 10. Login and routing
-     Each account goes to its own page:
-     - rajneesh11@gmail.com -> user-landing.html
-     - admin@gmail.com      -> admin-landing.html */
+  /* Login and routing
+     api/login.php checks the email/password in MySQL and returns the role. */
   form.addEventListener("submit", function (event) {
     event.preventDefault();
     setStatus("", false);
@@ -206,39 +204,68 @@
     }
 
     const email = emailInput.value.trim();
-    const account = ACCOUNTS.find(function (item) {
-      return item.email === email && item.password === realPassword;
-    });
 
-    if (!account) {
-      setStatus("Email or password is incorrect.", true);
+    if (!IS_HTTP_PAGE) {
+      setStatus("Open this page at http://localhost/Aquasense/login.html — double-clicking the file cannot call PHP.", true);
       shakeForm();
-      emailInput.focus();
       return;
     }
 
-    /* Save the signed-in session and remember the email if requested */
-    try {
-      sessionStorage.removeItem("aquasense-user");
-      sessionStorage.removeItem("aquasense-admin");
-      sessionStorage.setItem(account.sessionKey, account.email);
-
-      if (rememberInput.checked) {
-        localStorage.setItem("aquasense-email", email);
-      } else {
-        localStorage.removeItem("aquasense-email");
-      }
-    } catch (error) {
-      /* Ignore storage errors and continue to the landing page. */
-    }
-
     loginButton.disabled = true;
-    loginButton.textContent = "SIGNING IN…";
-    setStatus(account.successMessage, false);
+    loginButton.textContent = "CHECKING…";
 
-    window.setTimeout(function () {
-      window.location.href = account.landingPage;
-    }, 700);
+    fetch(LOGIN_ENDPOINT, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      },
+      body: JSON.stringify({ email: email, password: realPassword })
+    })
+      .then(readApiResponse)
+      .then(function (result) {
+        if (!result.ok) {
+          setStatus(result.message || "Login failed.", true);
+          loginButton.disabled = false;
+          loginButton.textContent = "LOGIN";
+          shakeForm();
+          emailInput.focus();
+          return;
+        }
+
+        const isAdmin = result.user.role === "admin";
+
+        /* Remember the signed-in role for the landing page guards */
+        try {
+          sessionStorage.removeItem("aquasense-user");
+          sessionStorage.removeItem("aquasense-admin");
+          sessionStorage.setItem(
+            isAdmin ? "aquasense-admin" : "aquasense-user",
+            result.user.email
+          );
+          sessionStorage.setItem("aquasense-name", result.user.full_name);
+
+          if (rememberInput.checked) {
+            localStorage.setItem("aquasense-email", email);
+          } else {
+            localStorage.removeItem("aquasense-email");
+          }
+        } catch (error) {
+          /* Ignore storage errors and continue. */
+        }
+
+        setStatus(result.message, false);
+        loginButton.textContent = "SIGNING IN…";
+        window.location.href = result.redirect ||
+          (isAdmin ? "admin-landing.html" : "user-landing.html");
+      })
+      .catch(function () {
+        setStatus("Could not reach api/login.php. Start Apache in XAMPP and open the page at http://localhost/Aquasense/login.html.", true);
+        loginButton.disabled = false;
+        loginButton.textContent = "LOGIN";
+        shakeForm();
+      });
   });
 
   /* Start with an empty, masked password field */
