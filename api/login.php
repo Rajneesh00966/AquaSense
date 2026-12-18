@@ -63,5 +63,5 @@ respond(200, [
         'email' => $user['email'],
         'role' => $role
     ],
-    'redirect' => $role === 'admin' ? 'admin-landing.html' : 'user-landing.html'
+    'redirect' => $role === 'admin' ? 'admin-landing.php' : 'user-landing.php'
 ]);

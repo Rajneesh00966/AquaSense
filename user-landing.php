@@ -1,4 +1,16 @@
 
+<?php
+session_start();
+
+if (
+    !isset($_SESSION['user_id']) ||
+    ($_SESSION['role'] ?? '') !== 'user'
+) {
+    header('Location: login.html');
+    exit;
+}
+?>
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +46,7 @@
 
   <div class="spacer"></div>
 
-  <button class="pill">User</button>
+  <button class="pill" id="user-pill" type="button" title="Log out">Logout</button>
   <button class="pill white">Alerts (2)</button>
 
 </header>
@@ -74,6 +86,18 @@
 <!-- TANKS -->
 
 <section class="tanks" id="tanks"></section>
+
+<!-- NOTIFICATIONS -->
+<section class="dashboard-section">
+    <h2>Notifications</h2>
+
+    <div id="notificationSummary"></div>
+
+    <div id="notificationList">
+        Loading notifications...
+    </div>
+</section>
+
 
 <!-- LOWER DASHBOARD -->
 
