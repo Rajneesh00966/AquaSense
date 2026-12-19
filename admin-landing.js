@@ -471,13 +471,16 @@ function closeAssignmentModal() {
 
 }
 
-closeAssignmentBtn.addEventListener("click", closeAssignmentModal);
+if (closeAssignmentBtn) {
+    closeAssignmentBtn.addEventListener("click", closeAssignmentModal);
+}
 
-cancelAssignmentBtn.addEventListener("click", closeAssignmentModal);
+if (cancelAssignmentBtn) {
+    cancelAssignmentBtn.addEventListener("click", closeAssignmentModal);
+}
 
-
-// Save assignment
-assignmentForm.addEventListener("submit", async function(event) {
+if (assignmentForm) {
+    assignmentForm.addEventListener("submit", async function(event) {
 
     event.preventDefault();
 
@@ -537,10 +540,10 @@ assignmentForm.addEventListener("submit", async function(event) {
         saveButton.textContent = "Assign Tank";
 
     }
-
+    
 });
 
-
+}
 // Remove assignment
 async function removeAssignment(assignmentId) {
 
@@ -694,7 +697,7 @@ simulationForm.addEventListener("submit", async function(event) {
     simulationMessage.textContent = "Saving reading...";
 
     try {
-        const response = await fetch("api/readings.php", {
+                const response = await fetch("api/readings.php", {
             method: "POST",
             credentials: "same-origin",
             headers: {
@@ -725,3 +728,445 @@ simulationForm.addEventListener("submit", async function(event) {
 // Initial loading
 loadSimulationTanks();
 loadWaterReadings();
+
+/* AQUASENSE REPORTS MODULE */
+
+const reportTank = document.getElementById("reportTank");
+const reportStartDate = document.getElementById("reportStartDate");
+const reportEndDate = document.getElementById("reportEndDate");
+const generateReportBtn = document.getElementById("generateReportBtn");
+const reportMessage = document.getElementById("reportMessage");
+const reportTableBody = document.getElementById("reportTableBody");
+
+let waterLevelChart = null;
+
+// Set default date range to the last 7 days
+function setDefaultReportDates() {
+    const today = new Date();
+
+    const end = today.toLocaleDateString("en-CA");
+    const startDate = new Date(today);
+    startDate.setDate(startDate.getDate() - 6);
+
+    reportStartDate.value = startDate.toLocaleDateString("en-CA");
+    reportEndDate.value = end;
+}
+
+// Load tanks into report dropdown
+async function loadReportTanks() {
+    try {
+        const response = await fetch("api/tanks.php", {
+            credentials: "same-origin"
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Unable to load tanks.");
+        }
+
+        reportTank.innerHTML = '<option value="">All Tanks</option>';
+
+        result.data.forEach(tank => {
+            reportTank.innerHTML += `
+                <option value="${Number(tank.id)}">
+                    ${escapeHTML(tank.tank_name)}
+                    (${escapeHTML(tank.tank_code)})
+                </option>
+            `;
+        });
+
+    } catch (error) {
+        reportMessage.textContent = error.message;
+    }
+}
+
+// Generate report
+async function generateWaterReport() {
+    const start = reportStartDate.value;
+    const end = reportEndDate.value;
+    const tankId = reportTank.value;
+
+    if (!start || !end) {
+        reportMessage.textContent = "Please select both dates.";
+        return;
+    }
+
+    if (start > end) {
+        reportMessage.textContent =
+            "Start date cannot be after end date.";
+        return;
+    }
+
+    reportMessage.textContent = "Generating report...";
+    generateReportBtn.disabled = true;
+
+    try {
+        const params = new URLSearchParams({
+            start_date: start,
+            end_date: end
+        });
+
+        if (tankId) {
+            params.append("tank_id", tankId);
+        }
+
+        const response = await fetch(
+            `api/reports.php?${params.toString()}`,
+            { credentials: "same-origin" }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Unable to generate report.");
+        }
+
+        displayReportSummary(result.data.summary);
+        displayReportChart(result.data.readings);
+        displayReportTable(result.data.readings);
+
+        reportMessage.textContent =
+            `${result.data.summary.total_readings} reading(s) found.`;
+
+    } catch (error) {
+        reportMessage.textContent = error.message;
+
+    } finally {
+        generateReportBtn.disabled = false;
+    }
+}
+
+// Display summary cards
+function displayReportSummary(summary) {
+    document.getElementById("totalReadings").textContent =
+        summary.total_readings;
+
+    document.getElementById("averageLevel").textContent =
+        Number(summary.average_level).toFixed(1) + "%";
+
+    document.getElementById("highestLevel").textContent =
+        Number(summary.highest_level).toFixed(1) + "%";
+
+    document.getElementById("lowestLevel").textContent =
+        Number(summary.lowest_level).toFixed(1) + "%";
+
+    document.getElementById("averageVolume").textContent =
+        Number(summary.average_volume).toLocaleString() + " L";
+}
+
+// Draw water level chart
+function displayReportChart(readings) {
+    const canvas = document.getElementById("waterLevelChart");
+
+    if (waterLevelChart) {
+        waterLevelChart.destroy();
+    }
+
+    waterLevelChart = new Chart(canvas, {
+        type: "line",
+
+        data: {
+            labels: readings.map(reading => reading.recorded_at),
+
+            datasets: [{
+                label: "Water Level (%)",
+
+                data: readings.map(reading =>
+                    Number(reading.water_level_percent)
+                ),
+
+                borderColor: "#2196F3",
+                backgroundColor: "rgba(33, 150, 243, 0.12)",
+
+                borderWidth: 3,
+                fill: true,
+                tension: 0.35,
+
+                pointRadius: 4,
+                pointHoverRadius: 7
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            scales: {
+                y: {
+                    min: 0,
+                    max: 100,
+
+                    title: {
+                        display: true,
+                        text: "Water Level (%)"
+                    }
+                },
+
+                x: {
+                    title: {
+                        display: true,
+                        text: "Recorded Date and Time"
+                    }
+                }
+            },
+
+            plugins: {
+                legend: {
+                    display: true
+                }
+            }
+        }
+    });
+}
+
+// Display reading history table
+function displayReportTable(readings) {
+    if (readings.length === 0) {
+        reportTableBody.innerHTML = `
+            <tr>
+                <td colspan="5">No readings found for this period.</td>
+            </tr>
+        `;
+        return;
+    }
+
+    reportTableBody.innerHTML = readings.map(reading => `
+        <tr>
+            <td>${escapeHTML(reading.tank_name)}</td>
+
+            <td>
+                ${Number(reading.water_level_percent).toFixed(1)}%
+            </td>
+
+            <td>
+                ${Number(reading.water_volume_liters).toLocaleString()} L
+            </td>
+
+            <td>${escapeHTML(reading.source)}</td>
+
+            <td>${escapeHTML(reading.recorded_at)}</td>
+        </tr>
+    `).join("");
+}
+
+// Button event
+generateReportBtn.addEventListener("click", generateWaterReport);
+
+// Initial loading
+setDefaultReportDates();
+loadReportTanks();
+generateWaterReport();
+
+/* =====================================
+   SIDEBAR NAVIGATION
+===================================== */
+(function () {
+    const navLinks = document.querySelectorAll('.nav-link[data-section]');
+    const pageSections = document.querySelectorAll('.page-section');
+    const pageTitle = document.getElementById('pageTitle');
+    const sidebar = document.getElementById('adminSidebar');
+    const appShell = document.querySelector('.app-shell');
+    const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+    const sidebarCloseBtn = document.getElementById('sidebarCloseBtn');
+
+    const sectionTitles = {
+        dashboardView: 'Dashboard',
+        tanksView: 'Tank Management',
+        assignmentsView: 'Tank Assignments',
+        monitoringView: 'Live Monitoring',
+        simulationView: 'Water Simulation',
+        reportsSection: 'Reports & Analytics',
+        teamView: 'Team Management'
+    };
+
+    function showSection(sectionId) {
+        if (!sectionTitles[sectionId]) return;
+
+        pageSections.forEach(section => {
+            section.classList.toggle('active', section.id === sectionId);
+        });
+
+        navLinks.forEach(link => {
+            const active = link.dataset.section === sectionId;
+            link.classList.toggle('active', active);
+            if (active) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        });
+
+        if (pageTitle) pageTitle.textContent = sectionTitles[sectionId];
+        if (window.matchMedia('(max-width: 760px)').matches && appShell) {
+            appShell.classList.add('sidebar-collapsed');
+            if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        if (sectionId === 'reportsSection' && typeof generateWaterReport === 'function') {
+            generateWaterReport();
+        }
+    }
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', event => {
+            event.preventDefault();
+            showSection(link.dataset.section);
+            history.replaceState(null, '', '#' + link.dataset.section);
+        });
+    });
+
+    function setSidebarOpen(isOpen) {
+        if (!appShell) return;
+        appShell.classList.toggle('sidebar-collapsed', !isOpen);
+        if (mobileMenuBtn) mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
+    }
+
+    if (mobileMenuBtn && appShell) {
+        mobileMenuBtn.addEventListener('click', () => {
+            const isCollapsed = appShell.classList.contains('sidebar-collapsed');
+            setSidebarOpen(isCollapsed);
+        });
+    }
+
+    if (sidebarCloseBtn) {
+        sidebarCloseBtn.addEventListener('click', () => setSidebarOpen(false));
+    }
+
+    // Start expanded on desktop and closed on small screens.
+    if (window.matchMedia('(max-width: 760px)').matches) {
+        setSidebarOpen(false);
+    } else {
+        setSidebarOpen(true);
+    }
+
+    const initialSection = window.location.hash.replace('#', '');
+    if (sectionTitles[initialSection]) showSection(initialSection);
+})();
+
+/* =====================================
+   ADMIN ALERT / NOTIFICATION PANEL
+   GET is supported for admins by api/notifications.php.
+   The current API does not allow admins to mark alerts read.
+===================================== */
+(function () {
+    const alertButton = document.getElementById('alertButton');
+    const notificationPanel = document.getElementById('notificationPanel');
+    const notificationList = document.getElementById('notificationList');
+    const notificationSummary = document.getElementById('notificationSummary');
+    const unreadCount = document.getElementById('unreadAlertCount');
+    const refreshButton = document.getElementById('refreshNotificationsBtn');
+
+    if (!alertButton || !notificationPanel || !notificationList) return;
+
+    let notificationCache = [];
+
+    function formatNotificationDate(value) {
+        if (!value) return 'Date unavailable';
+        const date = new Date(String(value).replace(' ', 'T'));
+        if (Number.isNaN(date.getTime())) return String(value);
+        return date.toLocaleString();
+    }
+
+    function renderNotifications(items) {
+        notificationCache = Array.isArray(items) ? items : [];
+        const unread = notificationCache.filter(item => Number(item.is_read) === 0).length;
+
+        if (unreadCount) {
+            unreadCount.textContent = unread > 99 ? '99+' : String(unread);
+            unreadCount.hidden = unread === 0;
+        }
+
+        if (notificationSummary) {
+            notificationSummary.textContent = `${notificationCache.length} total · ${unread} unread`;
+        }
+
+        if (notificationCache.length === 0) {
+            notificationList.innerHTML = '<p class="notification-empty">No notifications yet.</p>';
+            return;
+        }
+
+        notificationList.innerHTML = notificationCache.map(item => {
+            const isRead = Number(item.is_read) === 1;
+            const title = escapeHTML(item.title || item.alert_type || 'Water tank alert');
+            const message = escapeHTML(item.message || 'No additional details.');
+            const tank = [item.tank_name, item.tank_code].filter(Boolean).map(escapeHTML).join(' · ');
+            const user = item.full_name ? `<span>User: ${escapeHTML(item.full_name)}</span>` : '';
+            const date = escapeHTML(formatNotificationDate(item.created_at));
+            const type = escapeHTML(String(item.alert_type || 'Alert').replaceAll('_', ' '));
+
+            return `
+                <article class="notification-item">
+                    <div class="notification-item-top">
+                        <h3>${title}</h3>
+                        <span class="notification-status ${isRead ? '' : 'unread'}">${isRead ? 'Read' : 'Unread'}</span>
+                    </div>
+                    <p>${message}</p>
+                    <div class="notification-meta">
+                        <span>${tank || 'Tank details unavailable'}</span>
+                        ${user}
+                        <span>${type}</span>
+                        <span>${date}</span>
+                    </div>
+                </article>
+            `;
+        }).join('');
+    }
+
+    async function loadNotifications() {
+        notificationList.innerHTML = '<p class="notification-empty">Loading notifications...</p>';
+        if (refreshButton) refreshButton.disabled = true;
+
+        try {
+            const response = await fetch('api/notifications.php', {
+                method: 'GET',
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json' }
+            });
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+                throw new Error(result.message || 'Unable to load notifications.');
+            }
+
+            renderNotifications(result.data);
+        } catch (error) {
+            notificationList.innerHTML = `<p class="notification-empty">${escapeHTML(error.message)}</p>`;
+            if (notificationSummary) notificationSummary.textContent = 'Could not load alerts';
+            console.error('Notification loading error:', error);
+        } finally {
+            if (refreshButton) refreshButton.disabled = false;
+        }
+    }
+
+    function setPanelOpen(open) {
+        notificationPanel.hidden = !open;
+        alertButton.setAttribute('aria-expanded', String(open));
+        if (open) loadNotifications();
+    }
+
+    alertButton.addEventListener('click', event => {
+        event.stopPropagation();
+        setPanelOpen(notificationPanel.hidden);
+    });
+
+    if (refreshButton) {
+        refreshButton.addEventListener('click', event => {
+            event.stopPropagation();
+            loadNotifications();
+        });
+    }
+
+    document.addEventListener('click', event => {
+        if (!notificationPanel.hidden && !event.target.closest('.alert-wrap')) {
+            setPanelOpen(false);
+        }
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !notificationPanel.hidden) setPanelOpen(false);
+    });
+
+    // Load the unread count on page load; refresh it periodically while the page is open.
+    loadNotifications();
+    window.setInterval(() => {
+        if (notificationPanel.hidden) loadNotifications();
+    }, 30000);
+})();

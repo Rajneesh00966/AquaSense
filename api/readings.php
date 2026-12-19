@@ -120,11 +120,11 @@ try {
             respond(false, 'Water level must be between 0 and 100.', null, 422);
         }
 
-        // Find tank capacity
+                // Find tank details
         $tankStmt = $pdo->prepare("
-        SELECT id, capacity_liters
-        FROM tanks
-        WHERE id = ? AND is_active = 1
+            SELECT id, tank_name, capacity_liters
+            FROM tanks
+            WHERE id = ? AND is_active = 1
         ");
 
         $tankStmt->execute([$tankId]);
