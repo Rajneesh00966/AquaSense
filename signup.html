@@ -1,0 +1,337 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Sign Up - AquaSense</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="signup.css">
+</head>
+
+<body>
+
+<main class="page">
+
+<div class="page-wrapper">
+
+    <!-- BACK HOME -->
+
+    <a href="index.html" class="back-link">
+        ← Back to home
+    </a>
+
+
+    <!-- SIGNUP CARD -->
+
+    <section class="signup-card">
+
+        <!-- LEFT ILLUSTRATION -->
+
+        <div class="left-panel">
+
+            <h1>Join AquaSense</h1>
+
+            <p>
+                Start managing your water today
+            </p>
+
+
+            <!-- Dashboard illustration -->
+
+            <div class="illustration">
+
+                <svg viewBox="0 0 400 310"
+                     xmlns="http://www.w3.org/2000/svg">
+
+                    <!-- Main dashboard -->
+
+                    <rect x="25" y="35"
+                          width="205" height="150"
+                          rx="5"
+                          fill="#ffffff"/>
+
+                    <rect x="25" y="35"
+                          width="205" height="16"
+                          fill="#b9e0ff"/>
+
+                    <rect x="40" y="65"
+                          width="65" height="6"
+                          fill="#b9e0ff"/>
+
+                    <rect x="40" y="78"
+                          width="52" height="6"
+                          fill="#b9e0ff"/>
+
+                    <!-- Main graph -->
+
+                    <path d="M40 150 L78 118 L111 138 L154 93 L213 127"
+                          stroke="#24478d"
+                          stroke-width="3.5"
+                          fill="none"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"/>
+
+
+                    <!-- Secondary chart -->
+
+                    <rect x="247" y="57"
+                          width="130" height="104"
+                          rx="5"
+                          fill="#b8ddfa"/>
+
+                    <path d="M260 137 L290 108 L319 124 L355 83"
+                          stroke="#ffffff"
+                          stroke-width="3"
+                          fill="none"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"/>
+
+
+                    <!-- Small indicators -->
+
+                    <circle cx="57" cy="210" r="16" fill="white"/>
+                    <circle cx="102" cy="210" r="16" fill="white"/>
+                    <circle cx="147" cy="210" r="16" fill="white"/>
+
+                    <rect x="49" y="208" width="16" height="4" rx="2" fill="#1d4d91"/>
+                    <rect x="94" y="208" width="16" height="4" rx="2" fill="#1d4d91"/>
+                    <rect x="139" y="208" width="16" height="4" rx="2" fill="#1d4d91"/>
+
+
+                    <!-- Person illustration -->
+
+                    <rect x="265" y="191"
+                          width="108" height="90"
+                          rx="20"
+                          fill="#21469b"/>
+
+                    <ellipse cx="313" cy="166"
+                             rx="19" ry="20"
+                             fill="#f3bd91"/>
+
+                    <path d="M294 164 Q295 140 315 144 Q333 146 333 165 L329 160 L299 160Z"
+                          fill="#172d50"/>
+
+                    <path d="M294 185 L337 185 L350 228 L290 228Z"
+                          fill="#1c2748"/>
+
+                    <path d="M285 220 L320 215 L326 257 L282 260Z"
+                          fill="#172d50"/>
+
+                    <!-- Laptop -->
+
+                    <rect x="248" y="222"
+                          width="54" height="36"
+                          rx="3"
+                          transform="rotate(-7 248 222)"
+                          fill="#263e72"/>
+
+
+                    <!-- Ground -->
+
+                    <ellipse cx="207" cy="295"
+                             rx="170" ry="14"
+                             fill="#ffffff"/>
+
+                </svg>
+
+            </div>
+
+        </div>
+
+
+        <!-- RIGHT SIGNUP FORM -->
+
+        <div class="right-panel">
+
+            <div class="form-container">
+
+
+                <!-- BRAND -->
+
+                <div class="form-brand">
+
+                    <svg viewBox="0 0 24 24" fill="#0877ad">
+                        <path d="M12 2C12 2 4 11 4 15a8 8 0 0016 0c0-4-8-13-8-13Z"/>
+                    </svg>
+
+                    <span>AquaSense</span>
+
+                </div>
+
+
+                <!-- HEADING -->
+
+                <div class="form-heading">
+
+                    <h2>SIGN UP</h2>
+
+                    <p>
+                        Create your account to get started
+                    </p>
+
+                </div>
+
+
+                <!-- FORM -->
+
+                <form id="signupForm">
+
+                    <!-- FULL NAME -->
+
+                    <div class="form-group">
+
+                        <label for="fullname">
+                            Full name
+                        </label>
+
+                        <input
+                            type="text"
+                            id="fullname"
+                            name="fullname"
+                            placeholder="Your name"
+                            autocomplete="name"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- EMAIL -->
+
+                    <div class="form-group">
+
+                        <label for="email">
+                            Enter your email address
+                        </label>
+
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="name@example.com"
+                            autocomplete="email"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- PASSWORD -->
+
+                    <div class="form-group">
+
+                        <label for="password">
+                            Create a password
+                        </label>
+
+                        <div class="password-wrap">
+
+                            <input
+                                type="text"
+                                id="password"
+                                name="password"
+                                placeholder="Password"
+                                autocomplete="off"
+                                spellcheck="false"
+                                minlength="8"
+                                required
+                            >
+
+                            <button id="showPassword" class="show-button" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- CONFIRM PASSWORD -->
+
+                    <div class="form-group">
+
+                        <label for="confirmPassword">
+                            Confirm password
+                        </label>
+
+                        <div class="password-wrap">
+
+                            <input
+                                type="text"
+                                id="confirmPassword"
+                                name="confirmPassword"
+                                placeholder="Repeat password"
+                                autocomplete="off"
+                                spellcheck="false"
+                                minlength="8"
+                                required
+                            >
+
+                            <button id="showConfirmPassword" class="show-button" type="button" aria-label="Show confirmation password" aria-pressed="false">Show</button>
+
+                        </div>
+
+                        <div class="error-message" id="passwordError">
+                            Passwords do not match.
+                        </div>
+
+                    </div>
+
+
+                    <!-- SUBMIT -->
+
+                    <button
+                        type="submit"
+                        class="signup-btn"
+                        id="signupButton"
+                    >
+                        SIGN UP
+                    </button>
+
+                    <p class="signup-status" id="signupStatus" role="status"></p>
+
+                </form>
+
+
+                <!-- LOGIN LINK -->
+
+                <div class="login-link">
+
+                    Already have an account?
+
+                    <a href="login.html">
+                        Log in
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+</main>
+
+
+<!-- SUCCESS NOTIFICATION -->
+<div class="signup-toast" id="signupToast" role="status" aria-live="polite">
+
+    <span class="toast-icon">✓</span>
+
+    <span>Signup successful! Redirecting to login…</span>
+
+</div>
+
+
+<!-- FORM VALIDATION -->
+
+<script src="signup.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,373 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>AquaSense - Smart Water Monitoring</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="index.css">
+</head>
+
+<body>
+
+<!-- NAVIGATION -->
+
+<header>
+<div class="container">
+
+<nav class="navbar">
+
+    <a href="index.html" class="brand">
+
+        <div class="logo">
+            <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 2C12 2 4 11 4 15a8 8 0 0016 0c0-4-8-13-8-13Z"
+                      fill="white"/>
+            </svg>
+        </div>
+
+        <span class="brand-name">AquaSense</span>
+
+    </a>
+
+    <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#contact">Contact</a>
+    </div>
+
+    <div class="nav-actions">
+
+        <a href="login.html" class="btn btn-outline">
+            Log in
+        </a>
+
+        <a href="signup.html" class="btn btn-gradient">
+            Sign up
+        </a>
+
+    </div>
+
+</nav>
+</div>
+</header>
+
+
+<main>
+
+<!-- HERO SECTION -->
+
+<section class="container hero">
+
+    <div class="hero-content">
+
+        <span class="eyebrow">
+            Smart water monitoring
+        </span>
+
+        <h1>
+            Know your water,
+            <span>in real time.</span>
+        </h1>
+
+        <p class="hero-description">
+            AquaSense tracks your tanks, warns you before they run
+            low and keeps everyone on the same page, from the admin
+            to the user.
+        </p>
+
+        <div class="hero-buttons">
+
+            <a href="signup.html" class="btn btn-gradient">
+                Create account
+            </a>
+
+            <a href="login.html" class="btn btn-outline">
+                Log in
+            </a>
+
+        </div>
+
+        <div class="hero-stats">
+
+            <div class="stat">
+                <strong>10 s</strong>
+                <span>live sync</span>
+            </div>
+
+            <div class="stat">
+                <strong>24/7</strong>
+                <span>alerts</span>
+            </div>
+
+            <div class="stat">
+                <strong>2 roles</strong>
+                <span>admin and user</span>
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- LIVE TANK PREVIEW -->
+
+    <div class="tank-preview">
+
+        <div class="preview-header">
+
+            <h3>Live tanks</h3>
+
+            <span class="live-badge">Live</span>
+
+        </div>
+
+        <div class="tank-list">
+
+            <div class="tank-item">
+
+                <div class="tank">
+                    <div class="tank-water" style="--level:50%"></div>
+                </div>
+
+                <strong>50%</strong>
+
+                <p>North Rooftop</p>
+
+                <span class="tank-status status-medium">
+                    Medium
+                </span>
+
+            </div>
+
+
+            <div class="tank-item">
+
+                <div class="tank">
+                    <div class="tank-water" style="--level:74%"></div>
+                </div>
+
+                <strong>74%</strong>
+
+                <p>East Reserve</p>
+
+                <span class="tank-status status-medium">
+                    Medium
+                </span>
+
+            </div>
+
+
+            <div class="tank-item">
+
+                <div class="tank">
+                    <div class="tank-water" style="--level:22%"></div>
+                </div>
+
+                <strong>22%</strong>
+
+                <p>South Cistern</p>
+
+                <span class="tank-status status-low">
+                    Low
+                </span>
+
+            </div>
+
+        </div>
+
+        <div class="tank-alert">
+            South Cistern is low at 22%. Refill soon.
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- FEATURES -->
+
+<section class="container features" id="features">
+
+    <div class="section-heading">
+
+        <h2>Everything you need to manage water</h2>
+
+        <p>One dashboard for admins and users.</p>
+
+    </div>
+
+    <div class="feature-grid">
+
+        <article class="feature-card">
+
+            <div class="feature-number">1</div>
+
+            <h3>Live tank monitoring</h3>
+
+            <p>
+                See every tank level update every 10 seconds.
+            </p>
+
+        </article>
+
+
+        <article class="feature-card">
+
+            <div class="feature-number">2</div>
+
+            <h3>Smart alerts</h3>
+
+            <p>
+                Get notified when a tank runs low or reaches full.
+            </p>
+
+        </article>
+
+
+        <article class="feature-card">
+
+            <div class="feature-number">3</div>
+
+            <h3>Water quality</h3>
+
+            <p>
+                Track pH, turbidity and temperature in one place.
+            </p>
+
+        </article>
+
+
+        <article class="feature-card">
+
+            <div class="feature-number">4</div>
+
+            <h3>Admin and user roles</h3>
+
+            <p>
+                Admins manage tanks. Users view and request refills.
+            </p>
+
+        </article>
+
+    </div>
+
+</section>
+
+
+<!-- HOW IT WORKS -->
+
+<section class="container how-it-works" id="how-it-works">
+
+    <div class="section-heading">
+
+        <h2>How it works</h2>
+
+    </div>
+
+    <div class="steps-grid">
+
+        <article class="step-card">
+
+            <div class="step-number">1</div>
+
+            <h3>Create your account</h3>
+
+            <p>
+                Sign up as an admin or a user in under a minute.
+            </p>
+
+        </article>
+
+
+        <article class="step-card">
+
+            <div class="step-number">2</div>
+
+            <h3>Connect your tanks</h3>
+
+            <p>
+                Add tanks and set your low and full thresholds.
+            </p>
+
+        </article>
+
+
+        <article class="step-card">
+
+            <div class="step-number">3</div>
+
+            <h3>Stay in control</h3>
+
+            <p>
+                Watch levels live and act on alerts right away.
+            </p>
+
+        </article>
+
+    </div>
+
+</section>
+
+
+<!-- CALL TO ACTION -->
+
+<section class="container">
+
+    <div class="cta">
+
+        <h2>Ready to take control of your water?</h2>
+
+        <p>
+            Create an account or log in to open your dashboard.
+        </p>
+
+        <div class="cta-buttons">
+
+            <a href="signup.html" class="btn btn-white">
+                Create account
+            </a>
+
+            <a href="login.html" class="btn btn-transparent">
+                Log in
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+</main>
+
+
+<!-- FOOTER -->
+
+<footer class="container" id="contact">
+
+    <p>
+        © 2026 AquaSense. Smart water monitoring.
+    </p>
+
+    <div class="footer-links">
+
+        <a href="#">Privacy</a>
+        <span>·</span>
+
+        <a href="#">Terms</a>
+        <span>·</span>
+
+        <a href="mailto:hello@aquasense.example">
+            hello@aquasense.example
+        </a>
+
+    </div>
+
+</footer>
+
+</body>
+</html>
