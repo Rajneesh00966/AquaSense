@@ -14,7 +14,7 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin-landing.css?v=11">
+<link rel="stylesheet" href="admin-landing.css?v=13">
 </head>
 <body>
 <div class="app-shell" id="appShell">
@@ -154,7 +154,12 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
       <section class="card pump-panel" aria-label="ESP32 pump control">
         <div class="pump-panel-head">
           <div><h3>ESP32 Pump Control</h3><p>Live state from the physical device. An online ESP32 collects new commands within about 2 seconds.</p></div>
-          <span class="water-status status-waiting" id="deviceOnlineBadge">Checking...</span>
+          <div class="pump-panel-controls">
+            <label class="pump-tank-picker" for="deviceTank"><span>Tank / Device</span>
+              <select id="deviceTank"><option value="">Latest connected device</option></select>
+            </label>
+            <span class="water-status status-waiting" id="deviceOnlineBadge">Checking...</span>
+          </div>
         </div>
         <div class="pump-stats">
           <div><span>Water level</span><strong id="deviceLevel">--</strong></div>
@@ -282,8 +287,28 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
         <input type="text" id="tankName" name="tank_name" placeholder="Example: North Rooftop" required>
       </div>
       <div class="form-group">
+        <label for="tankHeight">Height (cm)</label>
+        <input type="number" id="tankHeight" name="height_cm" placeholder="Example: 65" min="1" step="0.01" required>
+      </div>
+      <div class="form-group">
+        <label for="tankBreadth">Breadth (cm)</label>
+        <input type="number" id="tankBreadth" name="breadth_cm" placeholder="Example: 40" min="1" step="0.01" required>
+      </div>
+      <div class="form-group">
+        <label for="tankWidth">Width (cm)</label>
+        <input type="number" id="tankWidth" name="width_cm" placeholder="Example: 50" min="1" step="0.01" required>
+      </div>
+      <div class="form-group">
         <label for="tankCapacity">Capacity (Liters)</label>
-        <input type="number" id="tankCapacity" name="capacity_liters" placeholder="Example: 15000" min="1" step="0.01" required>
+        <input type="number" id="tankCapacity" name="capacity_liters" placeholder="Auto from H × B × W" min="1" step="0.01" required>
+      </div>
+      <div class="form-group">
+        <label for="tankPumpOn">Pump ON Level (%)</label>
+        <input type="number" id="tankPumpOn" name="pump_on_level" min="0" max="99" step="1" value="20" required>
+      </div>
+      <div class="form-group">
+        <label for="tankPumpOff">Pump OFF Level (%)</label>
+        <input type="number" id="tankPumpOff" name="pump_off_level" min="1" max="100" step="1" value="90" required>
       </div>
       <div class="form-group">
         <label for="tankLocation">Location</label>
@@ -292,6 +317,14 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
       <div class="form-group">
         <label for="tankDescription">Description (Optional)</label>
         <textarea id="tankDescription" name="description" placeholder="Enter tank description"></textarea>
+      </div>
+      <div class="form-group">
+        <label for="tankDeviceKey">IoT Device Key (Optional)</label>
+        <input type="text" id="tankDeviceKey" name="device_key" maxlength="128" placeholder="Example: aquasense-device-key">
+      </div>
+      <div class="form-group">
+        <label for="tankDeviceName">IoT Device Name (Optional)</label>
+        <input type="text" id="tankDeviceName" name="device_name" maxlength="100" placeholder="Example: Rooftop ESP32">
       </div>
       <div class="modal-actions">
         <button type="button" class="btn" id="cancelTankBtn">Cancel</button>
@@ -328,6 +361,6 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
 
 <script src="assets/js/chart.umd.min.js"></script>
 <script src="assets/js/profile-menu.js?v=3"></script>
-<script src="admin-landing.js?v=11"></script>
+<script src="admin-landing.js?v=14"></script>
 </body>
 </html>

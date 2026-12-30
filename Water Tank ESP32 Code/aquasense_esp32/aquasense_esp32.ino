@@ -33,16 +33,26 @@ const char WIFI_PASSWORD[] = "your-wifi-password";    // <-- SET your Wi-Fi pass
 const char API_URL[]       = "http://10.228.45.106/Aquasense/api/readings.php";
 const char DEVICE_KEY[]    = "aquasense-device-key";  // must equal DEVICE_KEY in config/db.php
 
-/* Tank calibration and pump rules: measure these for your real tank */
-const float EMPTY_CM = 65.0;          // distance (cm) from sensor face to water when tank is EMPTY
-const float FULL_CM  = 25.0;          // distance (cm) from sensor face to water when tank is FULL (keep >= 25)
-const int PUMP_ON_LEVEL  = 20;        // AUTO mode starts pump at or below 20 %
-const int PUMP_OFF_LEVEL = 90;        // AUTO mode (and manual on) stops pump at or above 90 %
+/* Fallback tank calibration: the real height, breadth, width and pump rules are
+   fetched from the database through the server reply and update these values. */
+const float DEFAULT_HEIGHT_CM = 65.0; // distance (cm) from sensor face to tank bottom (EMPTY_CM)
+const float DEFAULT_FULL_CM   = 25.0; // distance (cm) from sensor face to FULL water level (keep >= 25)
+const int DEFAULT_PUMP_ON_LEVEL  = 20; // AUTO mode starts pump at or below 20 %
+const int DEFAULT_PUMP_OFF_LEVEL = 90; // AUTO mode (and manual on) stops pump at or above 90 %
 const unsigned long MAX_PUMP_MS = 5UL * 60UL * 1000UL;   // max continuous pump run: 5 minutes
 const bool RELAY_ACTIVE_LOW = true;   // most 5V relay modules switch on with LOW; false if yours is opposite
 
 const float NEAREST_CM = 20.0;        // sensor blind zone (~20-25 cm)
 const unsigned long SEND_EVERY_MS = 2000;  // POST to server every 2 seconds
+
+/* Tank settings fetched from the database (iot_devices -> tanks). */
+volatile float tankHeightCm = DEFAULT_HEIGHT_CM;
+volatile float tankBreadthCm = 0;
+volatile float tankWidthCm = 0;
+volatile float tankCapacityLiters = 0;
+volatile float fullDistanceCm = DEFAULT_FULL_CM;
+volatile int pumpOnLevel = DEFAULT_PUMP_ON_LEVEL;
+volatile int pumpOffLevel = DEFAULT_PUMP_OFF_LEVEL;
 
 /* Shared status between the sensor/pump loop and the network task */
 struct Status {
@@ -84,7 +94,7 @@ float readOnce() {
 
   unsigned long echoTime = pulseIn(ECHO_PIN, HIGH, 40000UL);
   float cm = echoTime * 0.0343 / 2.0;      // speed of sound = 0.0343 cm/us
-  if (cm < NEAREST_CM || cm > EMPTY_CM + 5.0) return -1;
+  if (cm < NEAREST_CM || cm > (float)tankHeightCm + 5.0) return -1;
   return cm;
 }
 
@@ -117,7 +127,10 @@ void updateLevel() {
   badReadings = 0;
   sensorFault = false;
   distanceCm = cm;
-  float percent = (EMPTY_CM - cm) * 100.0 / (EMPTY_CM - FULL_CM);
+  float height = (float)tankHeightCm;
+  float fullDistance = (float)fullDistanceCm;
+  if (height <= fullDistance) return;      // wait for valid tank settings from server
+  float percent = (height - cm) * 100.0 / (height - fullDistance);
   level = constrain((int)(percent + 0.5), 0, 100);
 }
 
@@ -133,14 +146,17 @@ void readCommands() {
 void controlPump() {
   if (pumpOn && millis() - pumpStart >= MAX_PUMP_MS) timeoutFault = true;
 
-  if (mode == '1' && level >= PUMP_OFF_LEVEL) mode = '0';   // never overfill even in manual on
+  int onLevel = (int)pumpOnLevel;
+  int offLevel = (int)pumpOffLevel;
+
+  if (mode == '1' && level >= offLevel) mode = '0';   // never overfill even in manual on
 
   bool want = pumpOn;
-  if (sensorFault || timeoutFault) want = false;            // pump off on any fault
+  if (sensorFault || timeoutFault) want = false;       // pump off on any fault
   else if (mode == '1') want = true;
   else if (mode == '0') want = false;
-  else if (level <= PUMP_ON_LEVEL)  want = true;
-  else if (level >= PUMP_OFF_LEVEL) want = false;
+  else if (level <= onLevel)  want = true;
+  else if (level >= offLevel) want = false;
   setPump(want);
 }
 
@@ -156,12 +172,29 @@ void shareStatus() {
 
 long lastCommandId = 0;
 
-// AquaSense replies {"ok":true,"command":{"id":7,"action":"on"}} or command:null
+// AquaSense replies {"ok":true,"command":{"id":7,"action":"on"},"tank":{"height_cm":65,...}}
 void handleReply(const String &reply) {
   JsonDocument doc;
   if (deserializeJson(doc, reply)) return;      // not valid JSON
+
+  // Apply the tank settings fetched from the database.
+  float height = doc["tank"]["height_cm"] | 0.0f;
+  float breadth = doc["tank"]["breadth_cm"] | 0.0f;
+  float width = doc["tank"]["width_cm"] | 0.0f;
+  float capacity = doc["tank"]["capacity_liters"] | 0.0f;
+  float fullDistance = doc["tank"]["full_distance_cm"] | 0.0f;
+  int onLevel = doc["tank"]["pump_on_level"] | DEFAULT_PUMP_ON_LEVEL;
+  int offLevel = doc["tank"]["pump_off_level"] | DEFAULT_PUMP_OFF_LEVEL;
+  if (height > 0) tankHeightCm = height;
+  if (breadth > 0) tankBreadthCm = breadth;
+  if (width > 0) tankWidthCm = width;
+  if (capacity > 0) tankCapacityLiters = capacity;
+  if (fullDistance > 0 && height > fullDistance) fullDistanceCm = fullDistance;
+  if (onLevel > 0 && onLevel < 100) pumpOnLevel = onLevel;
+  if (offLevel > onLevel && offLevel <= 100) pumpOffLevel = offLevel;
+
   long id = doc["command"]["id"] | 0L;
-  if (id == 0 || id == lastCommandId) return;   // nothing new
+  if (id == 0 || id == lastCommandId) return;   // no new command
 
   String action = doc["command"]["action"] | "";
   char c;

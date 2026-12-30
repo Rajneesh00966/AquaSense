@@ -9,11 +9,9 @@ define('DB_USER', 'root');
 define('DB_PASS', '');
 define('DB_CHARSET', 'utf8mb4');
 
-// Shared secret the ESP32 sends in the X-Device-Key header (must match DEVICE_KEY in the .ino file).
-define('DEVICE_KEY', 'aquasense-device-key');
-
-// Optional tanks.id for the physical ESP32 sensor; null uses tank_id from payload or first active tank.
-define('ESP32_TANK_ID', null);
+// Each ESP32 sends its key in the X-Device-Key header. The key is linked to one
+// tank in the iot_devices table from Admin > Tank Management (device_key field).
+// The firmware key (DEVICE_KEY in aquasense_esp32.ino) must match that record.
 
 $dsn = 'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=' . DB_CHARSET;
 

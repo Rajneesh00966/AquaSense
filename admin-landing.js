@@ -129,6 +129,18 @@ function renderTanks(tanks) {
     tanksContainer.innerHTML = tanks.map(tank => {
 
         const active = Number(tank.is_active) === 1;
+        const height = Number(tank.height_cm);
+        const breadth = Number(tank.breadth_cm);
+        const width = Number(tank.width_cm);
+        const hasDimensions = [height, breadth, width].every(v => Number.isFinite(v) && v > 0);
+        const dimensions = hasDimensions
+            ? `${height} × ${breadth} × ${width} cm (H × B × W)`
+            : "Not specified";
+        const deviceLabel = tank.device_key
+            ? `${tank.device_name || "ESP32"} (${tank.device_key})`
+            : "Not linked";
+        const pumpOn = Number(tank.pump_on_level ?? 20);
+        const pumpOff = Number(tank.pump_off_level ?? 90);
 
         return `
         <article class="card tank-card">
@@ -156,6 +168,9 @@ function renderTanks(tanks) {
                 <p class="tank-capacity-note">Tank capacity</p>
 
                 <div class="tank-details">
+                    <p><strong>Dimensions:</strong> ${escapeHTML(dimensions)}</p>
+                    <p><strong>IoT Device:</strong> ${escapeHTML(deviceLabel)}</p>
+                    <p><strong>Pump Rule:</strong> On ≤ ${pumpOn}% · Off ≥ ${pumpOff}%</p>
                     <p><strong>Location:</strong> ${escapeHTML(tank.location || "Not specified")}</p>
                     <p><strong>Description:</strong> ${escapeHTML(tank.description || "No description")}</p>
                 </div>
@@ -200,9 +215,16 @@ function editTank(id) {
 
     form.elements["tank_code"].value = tank.tank_code;
     form.elements["tank_name"].value = tank.tank_name;
+    form.elements["height_cm"].value = tank.height_cm ?? "";
+    form.elements["breadth_cm"].value = tank.breadth_cm ?? "";
+    form.elements["width_cm"].value = tank.width_cm ?? "";
     form.elements["capacity_liters"].value = tank.capacity_liters;
+    form.elements["pump_on_level"].value = tank.pump_on_level ?? 20;
+    form.elements["pump_off_level"].value = tank.pump_off_level ?? 90;
     form.elements["location"].value = tank.location;
     form.elements["description"].value = tank.description || "";
+    form.elements["device_key"].value = tank.device_key || "";
+    form.elements["device_name"].value = tank.device_name || "";
 
     tankModal.classList.add("active");
 }
@@ -262,6 +284,25 @@ const closeTankBtn = document.getElementById("closeTankModal");
 const cancelTankBtn = document.getElementById("cancelTankBtn");
 const addTankForm = document.getElementById("addTankForm");
 const saveTankBtn = document.getElementById("saveTankBtn");
+const tankHeightInput = document.getElementById("tankHeight");
+const tankBreadthInput = document.getElementById("tankBreadth");
+const tankWidthInput = document.getElementById("tankWidth");
+const tankCapacityInput = document.getElementById("tankCapacity");
+
+// Keep capacity aligned with the tank dimensions: volume = H x B x W in cm / 1000.
+function syncTankCapacity() {
+    const height = parseFloat(tankHeightInput?.value);
+    const breadth = parseFloat(tankBreadthInput?.value);
+    const width = parseFloat(tankWidthInput?.value);
+
+    if (height > 0 && breadth > 0 && width > 0 && tankCapacityInput) {
+        tankCapacityInput.value = ((height * breadth * width) / 1000).toFixed(2);
+    }
+}
+
+[tankHeightInput, tankBreadthInput, tankWidthInput].forEach(input => {
+    input?.addEventListener("input", syncTankCapacity);
+});
 
 
 // Open modal
@@ -317,9 +358,16 @@ addTankForm.addEventListener("submit", async function (event) {
     const tankData = {
         tank_code: formData.get("tank_code"),
         tank_name: formData.get("tank_name"),
+        height_cm: formData.get("height_cm"),
+        breadth_cm: formData.get("breadth_cm"),
+        width_cm: formData.get("width_cm"),
         capacity_liters: formData.get("capacity_liters"),
+        pump_on_level: formData.get("pump_on_level"),
+        pump_off_level: formData.get("pump_off_level"),
         location: formData.get("location"),
-        description: formData.get("description")
+        description: formData.get("description"),
+        device_key: formData.get("device_key") || "",
+        device_name: formData.get("device_name") || ""
     };
 
     const isEditing = editingTankId !== null;
@@ -660,11 +708,96 @@ async function loadSimulationTanks() {
     }
 }
 
+// Per-tank auto/manual pump control
+const tankPumpPending = new Set();
+const tankPumpNotices = new Map();
+
+function tankPumpControlHTML(tank) {
+    const tankId = tank.id;
+    const key = String(tankId);
+    const hasDevice = Boolean(tank.device_key);
+    const online = Number(tank.online) === 1;
+    const mode = ['auto', 'on', 'off'].includes(String(tank.mode)) ? String(tank.mode) : 'auto';
+    const pump = Number(tank.pump) === 1;
+    const pending = tankPumpPending.has(key);
+    const disabled = !online || pending;
+    const notice = tankPumpNotices.get(key);
+    let message = '';
+    let messageError = false;
+    if (!hasDevice) message = 'No IoT device linked to this tank.';
+    else if (!online) message = 'Device offline. Controls unavailable.';
+    if (notice) {
+        message = notice.text;
+        messageError = Boolean(notice.error);
+    }
+    const state = online && hasDevice
+        ? `Mode: ${mode === 'auto' ? 'Auto' : 'Manual'} · Pump: ${pump ? 'On' : 'Off'}`
+        : 'Mode: -- · Pump: --';
+    const actionButton = (action, label) => `<button type="button" class="btn${online && mode === action ? ' active' : ''}" data-tank-pump-action="${action}" data-tank-id="${escapeHTML(tankId)}" ${disabled ? 'disabled' : ''}>${label}</button>`;
+    return `<div class="tank-pump-box">
+        <div class="tank-pump-status"><span>${escapeHTML(state)}</span></div>
+        <div class="tank-pump-controls">
+            ${actionButton('auto', 'Auto')}
+            ${actionButton('on', 'Manual On')}
+            ${actionButton('off', 'Manual Off')}
+        </div>
+        <p class="tank-pump-message${messageError ? ' error-message' : ''}">${escapeHTML(message)}</p>
+    </div>`;
+}
+
+async function sendTankPumpCommand(tankId, action, button) {
+    const key = String(tankId);
+    if (tankPumpPending.has(key)) return;
+    tankPumpPending.add(key);
+    tankPumpNotices.set(key, { text: 'Sending command...', error: false });
+    button.closest('.tank-card')?.querySelectorAll('[data-tank-pump-action]').forEach(item => { item.disabled = true; });
+    const message = button.closest('.tank-card')?.querySelector('.tank-pump-message');
+    if (message) {
+        message.textContent = 'Sending command...';
+        message.classList.remove('error-message');
+    }
+    let successText = '';
+    try {
+        const response = await fetch('api/command.php', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tank_id: Number(tankId), action })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw new Error(result.error || result.message || 'Could not send command.');
+        successText = action === 'auto' ? 'Auto mode command sent. Waiting for ESP32...'
+            : action === 'on' ? 'Manual pump ON command sent. Waiting for ESP32...'
+            : 'Manual pump OFF command sent. Waiting for ESP32...';
+        tankPumpNotices.set(key, { text: successText, error: false });
+        setTimeout(() => {
+            const currentNotice = tankPumpNotices.get(key);
+            if (currentNotice && currentNotice.text === successText) {
+                tankPumpNotices.delete(key);
+                loadWaterReadings();
+            }
+        }, 6000);
+    } catch (error) {
+        tankPumpNotices.set(key, { text: error.message || 'Could not send command.', error: true });
+    } finally {
+        tankPumpPending.delete(key);
+        await loadWaterReadings();
+        if (typeof window.refreshDeviceStatus === 'function') window.refreshDeviceStatus();
+    }
+}
+
+document.addEventListener('click', event => {
+    const button = event.target instanceof Element ? event.target.closest('[data-tank-pump-action]') : null;
+    if (!button) return;
+    sendTankPumpCommand(button.dataset.tankId, button.dataset.tankPumpAction, button);
+});
+
 // Load latest readings
 async function loadWaterReadings() {
     try {
         const response = await fetch("api/readings.php", {
-            credentials: "same-origin"
+            credentials: "same-origin",
+            cache: "no-store"
         });
 
         const result = await response.json();
@@ -679,24 +812,31 @@ async function loadWaterReadings() {
         }
 
         waterReadings.innerHTML = result.data.map(tank => {
-            const level = tank.water_level_percent === null || tank.water_level_percent === undefined
+            const capacity = Number(tank.capacity_liters) || 0;
+            const online = Number(tank.online) === 1;
+            const hasLiveLevel = online && tank.live_level !== null && tank.live_level !== undefined && tank.live_level !== ''
+                && Number.isFinite(Number(tank.live_level));
+            const rawPercent = hasLiveLevel ? tank.live_level : tank.water_level_percent;
+            const level = rawPercent === null || rawPercent === undefined || rawPercent === ''
                 ? null
-                : Number(tank.water_level_percent);
-
-            const volume = tank.water_volume_liters === null || tank.water_volume_liters === undefined
+                : Number(rawPercent);
+            let volume = tank.water_volume_liters === null || tank.water_volume_liters === undefined
                 ? null
                 : Number(tank.water_volume_liters);
+            if (hasLiveLevel && capacity > 0 && level !== null) volume = capacity * Math.min(100, Math.max(0, level)) / 100;
 
             const levelPercent = level === null ? 0 : Math.min(100, Math.max(0, level));
+            const pumpOn = Number(tank.pump_on_level ?? 20);
+            const pumpOff = Number(tank.pump_off_level ?? 90);
 
             let status = "Waiting for Reading";
             let statusClass = "status-waiting";
 
             if (level !== null) {
-                if (level <= 20) {
+                if (level <= pumpOn) {
                     status = "Low Water";
                     statusClass = "status-low";
-                } else if (level >= 90) {
+                } else if (level >= pumpOff) {
                     status = "Tank Almost Full";
                     statusClass = "status-full";
                 } else {
@@ -704,6 +844,8 @@ async function loadWaterReadings() {
                     statusClass = "status-normal";
                 }
             }
+
+            const lastUpdated = online && tank.live_last_seen ? tank.live_last_seen : tank.recorded_at;
 
             return `
                 <article class="card tank-card">
@@ -749,11 +891,13 @@ async function loadWaterReadings() {
 
                             <p>
                                 <strong>Last Updated:</strong>
-                                ${tank.recorded_at
-                                    ? escapeHTML(tank.recorded_at)
+                                ${lastUpdated
+                                    ? escapeHTML(lastUpdated)
                                     : "No reading yet"}
                             </p>
                         </div>
+
+                        ${tankPumpControlHTML(tank)}
                     </div>
                 </article>
             `;
@@ -800,9 +944,10 @@ simulationForm.addEventListener("submit", async function(event) {
     }
 });
 
-// Initial loading
+// Initial loading and polling
 loadSimulationTanks();
 loadWaterReadings();
+setInterval(loadWaterReadings, 3000);
 
 /* AQUASENSE REPORTS MODULE */
 
@@ -1331,6 +1476,7 @@ generateWaterReport();
     const modeEl = document.getElementById('deviceMode');
     const alertEl = document.getElementById('deviceAlert');
     const statusEl = document.getElementById('pumpCommandStatus');
+    const tankSelect = document.getElementById('deviceTank');
     const buttons = [...document.querySelectorAll('[data-pump-action]')];
 
     if (!badge || !buttons.length) return;
@@ -1387,9 +1533,29 @@ generateWaterReport();
         }
     }
 
+    async function loadDeviceTanks() {
+        if (!tankSelect) return;
+        try {
+            const response = await fetch('api/tanks.php', { credentials: 'same-origin', cache: 'no-store' });
+            const result = await response.json();
+            if (!response.ok || !result.success) return;
+            const tanks = (result.data || []).filter(tank => tank.device_key);
+            tankSelect.innerHTML = '<option value="">Latest connected device</option>' +
+                tanks.map(tank => `
+                    <option value="${Number(tank.id)}">
+                        ${escapeHTML(tank.tank_name)} (${escapeHTML(tank.device_name || tank.device_key)})
+                    </option>
+                `).join('');
+        } catch (error) {
+            console.error('Device tank loading error:', error);
+        }
+    }
+
     async function refreshDeviceStatus() {
         try {
-            const response = await fetch('api/status.php', { credentials: 'same-origin', cache: 'no-store' });
+            const tankId = tankSelect?.value;
+            const url = tankId ? `api/status.php?tank_id=${encodeURIComponent(tankId)}` : 'api/status.php';
+            const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
             const data = await response.json();
             if (!response.ok || !data.ok) throw new Error(data.error || 'Status unavailable');
             renderStatus(data);
@@ -1412,11 +1578,13 @@ generateWaterReport();
             statusEl.textContent = 'Sending ' + action + ' command...';
 
             try {
+                const payload = { action };
+                if (tankSelect?.value) payload.tank_id = Number(tankSelect.value);
                 const response = await fetch('api/command.php', {
                     method: 'POST',
                     credentials: 'same-origin',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action })
+                    body: JSON.stringify(payload)
                 });
                 const data = await response.json();
                 if (!response.ok || !data.ok) throw new Error(data.error || 'Command failed');
@@ -1432,6 +1600,7 @@ generateWaterReport();
         });
     });
 
-    refreshDeviceStatus();
-    setInterval(refreshDeviceStatus, 2000);
+    tankSelect?.addEventListener('change', refreshDeviceStatus);
+    loadDeviceTanks().finally(refreshDeviceStatus);
+    setInterval(refreshDeviceStatus, 3000);
 })();

@@ -15,7 +15,7 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'user') {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="user-landing.css?v=9">
+<link rel="stylesheet" href="user-landing.css?v=10">
 </head>
 <body>
 <div class="app-shell" id="appShell">
@@ -192,6 +192,6 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'user') {
 
 <script src="assets/js/chart.umd.min.js"></script>
 <script src="assets/js/profile-menu.js?v=3"></script>
-<script src="user-landing.js?v=10"></script>
+<script src="user-landing.js?v=11"></script>
 </body>
 </html>

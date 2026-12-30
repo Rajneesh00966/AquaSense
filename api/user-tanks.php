@@ -1,4 +1,3 @@
-
 <?php
 session_start();
 
@@ -36,6 +35,11 @@ try {
             t.tank_code,
             t.tank_name,
             t.capacity_liters,
+            t.height_cm,
+            t.breadth_cm,
+            t.width_cm,
+            t.pump_on_level,
+            t.pump_off_level,
             t.location,
             t.description,
             t.is_active,
