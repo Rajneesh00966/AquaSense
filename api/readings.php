@@ -1,5 +1,107 @@
-
 <?php
+// ESP32 firmware sends X-Device-Key instead of a PHP login session.
+// Response matches the sample: {"ok":true,"command":{"id":7,"action":"on"} or null}.
+if (isset($_SERVER['HTTP_X_DEVICE_KEY'])) {
+    require __DIR__ . '/common.php';
+
+    need_method('POST');
+
+    if (!hash_equals(DEVICE_KEY, (string) $_SERVER['HTTP_X_DEVICE_KEY'])) {
+        send(401, ['ok' => false, 'error' => 'Wrong device key']);
+    }
+
+    $in = read_json();
+    $number = fn($name, $max) => filter_var($in[$name] ?? null, FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 0, 'max_range' => $max]]);
+    $level = $number('level', 100);
+    $distance = $number('distance_mm', 7000);
+    $pump = $number('pump', 1);
+    $fault = $number('fault', 2);
+    $mode = $in['mode'] ?? '';
+
+    if (in_array(false, [$level, $distance, $pump, $fault], true)
+        || !in_array($mode, ['auto', 'on', 'off'], true)) {
+        send(422, ['ok' => false, 'error' => 'Invalid reading']);
+    }
+
+    // 1. Save the latest state in the sample tank_status model.
+    $pdo->exec('INSERT IGNORE INTO tank_status (id) VALUES (1)');
+    $old = tank_status();
+    $pdo->prepare('UPDATE tank_status SET level = ?, distance_mm = ?, pump = ?,
+                   mode = ?, fault = ?, last_seen = NOW() WHERE id = 1')
+        ->execute([$level, $distance, $pump, $mode, $fault]);
+
+    // 2. Add to the sample history once a minute, or when pump or fault changes.
+    $recent = $pdo->query('SELECT 1 FROM readings
+                           WHERE recorded_at > NOW() - INTERVAL 60 SECOND LIMIT 1')->fetch();
+    $saveHistory = !$recent || (int) $old['pump'] !== $pump || (int) $old['fault'] !== $fault;
+    if ($saveHistory) {
+        $pdo->prepare('INSERT INTO readings (level, distance_mm, pump, mode, fault)
+                       VALUES (?, ?, ?, ?, ?)')
+            ->execute([$level, $distance, $pump, $mode, $fault]);
+    }
+
+    // 3. Mirror real ESP32 levels into AquaSense tank_readings so dashboards,
+    //    reports and alerts work with physical sensor data too.
+    $tankId = (int) ESP32_TANK_ID;
+    if ($tankId <= 0 && isset($in['tank_id']) && filter_var($in['tank_id'], FILTER_VALIDATE_INT)) {
+        $tankId = (int) $in['tank_id'];
+    }
+
+    $tankStmt = $tankId > 0
+        ? $pdo->prepare('SELECT id, tank_name, capacity_liters FROM tanks WHERE id = ? AND is_active = 1 LIMIT 1')
+        : $pdo->prepare('SELECT id, tank_name, capacity_liters FROM tanks WHERE is_active = 1 ORDER BY id ASC LIMIT 1');
+    $tankStmt->execute($tankId > 0 ? [$tankId] : []);
+    $tank = $tankStmt->fetch();
+
+    if ($tank) {
+        $tankId = (int) $tank['id'];
+        $previousStmt = $pdo->prepare('SELECT water_level_percent FROM tank_readings
+                                       WHERE tank_id = ? ORDER BY id DESC LIMIT 1');
+        $previousStmt->execute([$tankId]);
+        $previousLevel = $previousStmt->fetchColumn();
+        $previousBand = $previousLevel !== false ? water_alert_band((float) $previousLevel) : 'normal';
+        $currentBand = water_alert_band((float) $level);
+
+        if ($saveHistory || $currentBand !== $previousBand) {
+            $volume = round(((float) $tank['capacity_liters']) * $level / 100, 2);
+            $insert = $pdo->prepare('INSERT INTO tank_readings
+                (tank_id, water_level_percent, water_volume_liters, source)
+                VALUES (?, ?, ?, \'esp32\')');
+            $insert->execute([$tankId, $level, $volume]);
+            $readingId = (int) $pdo->lastInsertId();
+
+            if ($currentBand !== 'normal' && $currentBand !== $previousBand) {
+                $title = $currentBand === 'low_water' ? 'Low Water Level Alert' : 'Tank Almost Full Alert';
+                $message = $currentBand === 'low_water'
+                    ? $tank['tank_name'] . ' has only ' . $level . '% water remaining.'
+                    : $tank['tank_name'] . ' is almost full at ' . $level . '%.';
+
+                $usersStmt = $pdo->prepare('SELECT user_id FROM tank_assignments WHERE tank_id = ?');
+                $usersStmt->execute([$tankId]);
+                $notify = $pdo->prepare('INSERT INTO notifications
+                    (user_id, tank_id, reading_id, alert_type, title, message)
+                    VALUES (?, ?, ?, ?, ?, ?)');
+
+                foreach ($usersStmt->fetchAll(PDO::FETCH_COLUMN) as $assignedUserId) {
+                    $notify->execute([$assignedUserId, $tankId, $readingId, $currentBand, $title, $message]);
+                }
+            }
+        }
+    }
+
+    // 4. Confirm the command the ESP32 acknowledged, then return the newest pending command.
+    $pdo->prepare("UPDATE commands SET status = 'done' WHERE id = ? AND status = 'pending'")
+        ->execute([(int) ($in['ack'] ?? 0)]);
+
+    expire_old_commands();
+    $pending = $pdo->query("SELECT id, action FROM commands WHERE status = 'pending'
+                            ORDER BY id DESC LIMIT 1")->fetch();
+
+    $command = $pending ? ['id' => (int) $pending['id'], 'action' => $pending['action']] : null;
+    send(200, ['ok' => true, 'command' => $command]);
+}
+
 session_start();
 
 header('Content-Type: application/json');

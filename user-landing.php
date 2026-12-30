@@ -15,7 +15,7 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'user') {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="user-landing.css?v=5">
+<link rel="stylesheet" href="user-landing.css?v=9">
 </head>
 <body>
 <div class="app-shell" id="appShell">
@@ -49,11 +49,25 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'user') {
         <div class="notification-wrap">
           <button class="alert-button" id="alertToggle" type="button" aria-expanded="false" aria-controls="notificationPanel"><svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>Alert</span><span class="alert-count" id="alertCount" hidden>0</span></button>
           <section class="notification-panel" id="notificationPanel" hidden aria-label="Notifications">
-            <div class="notification-panel-head"><div><h2>Notifications</h2><p id="notificationSummary">Loading notifications...</p></div><button type="button" class="notification-close" id="notificationClose" aria-label="Close notifications">&times;</button></div>
+            <div class="notification-panel-head"><div><h2>Notifications</h2><p id="notificationSummary">Loading notifications...</p></div><div class="notification-head-actions"><button type="button" class="mark-read-button" id="markAllNotificationsBtn">Mark all as read</button><button type="button" class="notification-close" id="notificationClose" aria-label="Close notifications">&times;</button></div></div>
             <div id="notificationList"><div class="notification-empty">Loading notifications...</div></div>
           </section>
         </div>
-        <button class="pill white logout-button" id="user-pill" type="button" title="Log out">Logout</button>
+        <div class="profile-wrap">
+          <button class="profile-button" id="profileToggle" type="button" aria-expanded="false" aria-controls="profileMenu" aria-label="Open profile menu">
+            <span class="profile-avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+            <span class="profile-name" id="profileButtonName">Account</span>
+            <svg class="profile-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="profile-menu" id="profileMenu" hidden aria-label="Profile menu">
+            <div class="profile-menu-head">
+              <span class="profile-avatar large" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+              <div class="profile-menu-info"><strong id="profileMenuName">Loading...</strong><span id="profileMenuEmail"></span><span class="profile-role" id="profileMenuRole"></span></div>
+            </div>
+            <button class="profile-menu-item" id="editProfileBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Edit profile</button>
+            <button class="profile-menu-item danger" id="profileMenuLogout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5v-2H5V6h5Zm7 3-1.4 1.4 2.6 2.6H9v2h9.2l-2.6 2.6L17 17l5-5Z"/></svg>Log out</button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -62,6 +76,51 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'user') {
       <div class="hero-content"><h1 id="user-greeting">Welcome to AquaSense</h1><p>Your assigned tank information. Updated <span id="clock">--:--:--</span>.</p></div>
       <div class="total"><div class="num" id="totalWater">-- L</div><small>Total available water</small></div>
       <svg class="wave" viewBox="0 0 1100 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22C150 0 250 6 400 28S650 30 780 8 1000 14 1100 28V80H0Z" fill="#d1ecfa"/><path d="M0 34C150 14 250 20 400 38S650 40 780 20 1000 24 1100 38V80H0Z" fill="#9fc3f5"/></svg>
+    </section>
+
+    <section class="stat-grid">
+      <article class="card stat-card">
+        <span class="stat-label">Assigned tanks</span>
+        <strong class="stat-value" id="dashTankCount">--</strong>
+        <span class="stat-sub" id="dashTankSub">Loading tanks...</span>
+      </article>
+      <article class="card stat-card">
+        <span class="stat-label">Average level</span>
+        <strong class="stat-value" id="dashAverage">--</strong>
+        <span class="water-status status-waiting" id="dashStatus">Loading</span>
+      </article>
+      <article class="card stat-card">
+        <span class="stat-label">Unread alerts</span>
+        <strong class="stat-value" id="dashUnread">--</strong>
+        <a class="stat-link" href="#alertsView">View alerts &rarr;</a>
+      </article>
+    </section>
+
+    <section class="section-heading">
+      <div><span class="eyebrow">LIVE MONITORING</span><h2>My Tanks</h2></div>
+      <a class="section-link" href="#tanksView">View all tanks &rarr;</a>
+    </section>
+    <section class="tanks" id="dashboardTanks"><p class="loading-message">Loading your assigned tanks...</p></section>
+
+    <section class="lower">
+      <article class="card">
+        <div class="trend-head">
+          <div><span class="eyebrow">LAST 7 DAYS</span><h3>Water Level Trend</h3></div>
+          <a class="section-link" href="#reportsView">Full report &rarr;</a>
+        </div>
+        <div class="report-chart-wrap"><canvas id="dashboardChart" aria-label="Water level trend chart"></canvas><p id="dashboardChartFallback" class="report-chart-fallback">The chart will appear once readings are available.</p></div>
+      </article>
+      <div class="side">
+        <article class="card">
+          <div class="trend-head"><h3>Recent Alerts</h3><a class="section-link" href="#alertsView">View all &rarr;</a></div>
+          <div id="dashboardAlerts" class="dash-alerts"><p class="dash-muted">Loading alerts...</p></div>
+        </article>
+        <article class="card goal">
+          <h3>Water-saving tips</h3>
+          <p id="dashboardTip">Fix leaking taps and pipes to avoid wasting treated water.</p>
+          <button class="btn primary" id="dashboardTipBtn" type="button">Another tip</button>
+        </article>
+      </div>
     </section>
   </section>
 
@@ -106,7 +165,33 @@ if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'user') {
 
   </main>
 </div>
+<!-- Profile edit modal -->
+<div class="profile-modal" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+  <div class="profile-modal-content">
+    <div class="modal-header">
+      <h2 id="profileModalTitle">Edit Profile</h2>
+      <button type="button" class="modal-close" id="closeProfileModal" aria-label="Close">&times;</button>
+    </div>
+    <form id="profileForm" class="profile-form">
+      <div class="form-group"><label for="profileFullName">Full name</label><input type="text" id="profileFullName" name="full_name" maxlength="100" required></div>
+      <div class="form-group"><label for="profileEmail">Email address</label><input type="email" id="profileEmail" name="email" maxlength="255" required></div>
+      <div class="form-group"><label for="profileRole">Role</label><input type="text" id="profileRole" disabled></div>
+      <hr class="modal-divider">
+      <h3 class="modal-subtitle">Change password (optional)</h3>
+      <div class="form-group"><label for="profileCurrentPassword">Current password</label><input type="password" id="profileCurrentPassword" autocomplete="current-password"></div>
+      <div class="form-group"><label for="profileNewPassword">New password</label><input type="password" id="profileNewPassword" autocomplete="new-password" minlength="8"></div>
+      <div class="form-group"><label for="profileConfirmPassword">Confirm new password</label><input type="password" id="profileConfirmPassword" autocomplete="new-password" minlength="8"></div>
+      <p class="profile-status" id="profileStatus" role="status"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="cancelProfileBtn">Cancel</button>
+        <button type="submit" class="btn primary" id="saveProfileBtn">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script src="assets/js/chart.umd.min.js"></script>
-<script src="user-landing.js?v=5"></script>
+<script src="assets/js/profile-menu.js?v=3"></script>
+<script src="user-landing.js?v=10"></script>
 </body>
 </html>

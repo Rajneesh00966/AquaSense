@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water Tank</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<form id="login" class="card" hidden>
+  <h1>Water Tank</h1>
+  <label for="password">Password</label>
+  <input id="password" type="password" autocomplete="current-password" required>
+  <button class="main">Log in</button>
+  <p id="login-error" class="error" role="alert"></p>
+</form>
+
+<main id="app" hidden>
+  <header>
+    <h1>Water Tank</h1>
+    <span id="online"></span>
+    <button id="logout" class="link">Log out</button>
+  </header>
+
+  <p id="alert" class="alert" role="alert" hidden></p>
+
+  <div class="top">
+    <section class="card">
+      <div class="tank"><div id="water"></div><strong id="level">–</strong></div>
+      <p class="muted">Distance to water: <span id="distance">–</span></p>
+    </section>
+    <section class="card">
+      <h2>Motor</h2>
+      <p class="big" id="pump">–</p>
+      <p class="muted">Mode: <span id="mode">–</span></p>
+      <div class="buttons">
+        <button data-action="auto">Auto</button>
+        <button data-action="on">Turn on</button>
+        <button data-action="off">Turn off</button>
+      </div>
+      <p id="command" class="muted" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="row">
+      <h2>Water level (%)</h2>
+      <label>Show <select id="hours">
+        <option value="1">last hour</option>
+        <option value="6" selected>last 6 hours</option>
+        <option value="24">last 24 hours</option>
+      </select></label>
+    </div>
+    <div id="chart"></div>
+    <details><summary>Show as a table</summary>
+      <div class="scroll"><table><thead><tr><th>Time</th><th>Level</th><th>Motor</th></tr></thead>
+      <tbody id="rows"></tbody></table></div>
+    </details>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

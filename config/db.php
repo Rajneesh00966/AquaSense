@@ -9,6 +9,12 @@ define('DB_USER', 'root');
 define('DB_PASS', '');
 define('DB_CHARSET', 'utf8mb4');
 
+// Shared secret the ESP32 sends in the X-Device-Key header (must match DEVICE_KEY in the .ino file).
+define('DEVICE_KEY', 'aquasense-device-key');
+
+// Optional tanks.id for the physical ESP32 sensor; null uses tank_id from payload or first active tank.
+define('ESP32_TANK_ID', null);
+
 $dsn = 'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=' . DB_CHARSET;
 
 $options = [

@@ -75,14 +75,31 @@ try {
         respond(true, 'Notifications loaded successfully.', $stmt->fetchAll(PDO::FETCH_ASSOC));
     }
 
-    // PUT: Mark a notification as read
+    // PUT: Mark one notification or all notifications as read
     if ($method === 'PUT') {
 
-        if ($role !== 'user') {
-            respond(false, 'Only users can mark notifications as read.', null, 403);
+        if (!in_array($role, ['user', 'admin'], true)) {
+            respond(false, 'Access denied.', null, 403);
         }
 
         $input = json_decode(file_get_contents('php://input'), true);
+
+        // Mark all as read. Admin marks all system notifications; user marks only their own.
+        if (!empty($input['mark_all'])) {
+            if ($role === 'admin') {
+                $stmt = $pdo->prepare("UPDATE notifications SET is_read = 1 WHERE is_read = 0");
+                $stmt->execute();
+            } else {
+                $stmt = $pdo->prepare("
+                    UPDATE notifications
+                    SET is_read = 1
+                    WHERE user_id = ? AND is_read = 0
+                ");
+                $stmt->execute([$userId]);
+            }
+            respond(true, 'All notifications marked as read.', ['updated' => $stmt->rowCount()]);
+        }
+
         $notificationId = filter_var(
             $input['notification_id'] ?? null,
             FILTER_VALIDATE_INT
@@ -92,20 +109,22 @@ try {
             respond(false, 'Invalid notification ID.', null, 422);
         }
 
-        $stmt = $pdo->prepare("
-            UPDATE notifications
-            SET is_read = 1
-            WHERE id = ? AND user_id = ?
-        ");
-
-        $stmt->execute([$notificationId, $userId]);
+        if ($role === 'admin') {
+            $stmt = $pdo->prepare("UPDATE notifications SET is_read = 1 WHERE id = ?");
+            $stmt->execute([$notificationId]);
+        } else {
+            $stmt = $pdo->prepare("UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?");
+            $stmt->execute([$notificationId, $userId]);
+        }
 
         if ($stmt->rowCount() === 0) {
-            $check = $pdo->prepare("
-                SELECT id FROM notifications
-                WHERE id = ? AND user_id = ?
-            ");
-            $check->execute([$notificationId, $userId]);
+            if ($role === 'admin') {
+                $check = $pdo->prepare("SELECT id FROM notifications WHERE id = ?");
+                $check->execute([$notificationId]);
+            } else {
+                $check = $pdo->prepare("SELECT id FROM notifications WHERE id = ? AND user_id = ?");
+                $check->execute([$notificationId, $userId]);
+            }
 
             if (!$check->fetch()) {
                 respond(false, 'Notification not found.', null, 404);
