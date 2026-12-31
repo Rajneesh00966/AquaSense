@@ -41,8 +41,8 @@ const char DEVICE_KEY[]    = "esp32-tank";  // linked to TANK-005 in iot_devices
 const float DEFAULT_HEIGHT_CM = 50.0; // Prabin tank height: sensor face to bottom (EMPTY_CM)
 const float DEFAULT_FULL_CM   = 25.0; // distance (cm) from sensor face to FULL water level
 const int DEFAULT_PUMP_ON_LEVEL  = 20; // AUTO mode starts pump at or below 20 %
-const int DEFAULT_PUMP_OFF_LEVEL = 90; // AUTO mode (and manual on) stops pump at or above 90 %
-const unsigned long MAX_PUMP_MS = 5UL * 60UL * 1000UL;   // max continuous pump run: 5 minutes
+const int DEFAULT_PUMP_OFF_LEVEL = 90; // AUTO mode stops pump at or above 90 %
+const unsigned long MAX_PUMP_MS = 5UL * 60UL * 1000UL;   // max continuous AUTO pump run: 5 minutes
 const bool RELAY_ACTIVE_LOW = true;   // most 5V relay modules switch on with LOW; false if yours is opposite
 
 const float NEAREST_CM = 20.0;        // sensor blind zone (~20-25 cm)
@@ -148,17 +148,26 @@ void readCommands() {
 }
 
 void controlPump() {
+  // Manual on: the relay stays on until an explicit manual off or auto command.
+  // Level limits, the 5-minute timer and sensor faults do not switch it off.
+  if (mode == '1') {
+    pumpStart = millis();       // manual runtime does not count toward auto timeout
+    setPump(true);
+    return;
+  }
+  if (mode == '0') {
+    setPump(false);
+    return;
+  }
+
+  // Auto mode only: hysteresis between pump_on_level and pump_off_level, plus safety lockouts.
   if (pumpOn && millis() - pumpStart >= MAX_PUMP_MS) timeoutFault = true;
 
   int onLevel = (int)pumpOnLevel;
   int offLevel = (int)pumpOffLevel;
 
-  if (mode == '1' && level >= offLevel) mode = '0';   // never overfill even in manual on
-
   bool want = pumpOn;
   if (sensorFault || timeoutFault) want = false;       // pump off on any fault
-  else if (mode == '1') want = true;
-  else if (mode == '0') want = false;
   else if (level <= onLevel)  want = true;
   else if (level >= offLevel) want = false;
   setPump(want);
@@ -337,8 +346,9 @@ void loop() {
   readCommands();
 
   // Do not read the sensor or queue readings until Wi-Fi is connected and tank data is loaded.
+  // A manual-on pump keeps running even if Wi-Fi or tank settings are temporarily unavailable.
   if (!tankSettingsReady) {
-    setPump(false);
+    setPump(mode == '1');
     lastCycle = millis();
     delay(10);
     return;
